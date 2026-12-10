@@ -3,20 +3,20 @@ import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
-import { FANTASY_EDITORIAL_MODEL, fantasyEditorialDefaults } from '../../../lib/fantasy/editorial-policy';
+import { FANTASY_EDITOR_MODEL, FANTASY_WRITER_MODEL, fantasyEditorialDefaults } from '../../../lib/fantasy/editorial-policy';
 import { DEFAULT_RECAP_MODEL, FANTASY_GENERATOR_VERSION } from '../../../lib/fantasy/generate';
 import { createFantasyFootballEditor } from '../fantasy-football-editor';
 import { createFantasyFootballPundit } from '../fantasy-football-pundit';
 
-test('the internal writer and distinct editor pin Astra, limits and private tool-free configuration', async () => {
+test('the internal writer and distinct editor pin their models, limits and private tool-free configuration', async () => {
 	const mastra = new Mastra({ logger: false });
 	const writer = createFantasyFootballPundit({ mastra });
 	const editor = createFantasyFootballEditor(mastra);
 	expect([writer.id, editor.id]).toEqual(['fantasy-football-pundit', 'fantasy-football-editor']);
 	expect([writer.name, editor.name]).toEqual(['Fantasy Football Pundit', 'Fantasy Football Editor']);
-	expect(FANTASY_EDITORIAL_MODEL).toBe('openai-codex/gpt-6-astra');
+	expect([writer.model, editor.model]).toEqual([FANTASY_WRITER_MODEL, FANTASY_EDITOR_MODEL]);
+	expect([FANTASY_WRITER_MODEL, FANTASY_EDITOR_MODEL]).toEqual(['neuralwatt/glm-5.3', 'neuralwatt/kimi-k3.1-pro']);
 	for (const agent of [writer, editor]) {
-		expect(agent.model).toBe(FANTASY_EDITORIAL_MODEL);
 		expect(await agent.getDefaultOptions()).toEqual(fantasyEditorialDefaults());
 		expect(agent.getChannels()).toBeNull();
 		expect(await agent.listTools()).toEqual({});

@@ -322,7 +322,7 @@ export function createSpecialistInvocation<I extends Record<string, unknown>, R 
 										stepMs: FANTASY_EDITORIAL_LIMITS.callMs,
 									},
 								},
-								providerOptions: { openai: { reasoningEffort: 'xhigh', parallelToolCalls: false } },
+								providerOptions: { openaiCompatible: { reasoningEffort: 'xhigh' } },
 								tracingOptions: { hideInput: true, hideOutput: true },
 							}
 						: {}),

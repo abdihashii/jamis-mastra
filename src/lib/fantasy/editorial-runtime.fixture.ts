@@ -36,10 +36,10 @@ export function editorialFixtureRuntime(
 		},
 	});
 	class FixtureGateway extends MastraModelGateway {
-		readonly id = 'openai-codex';
+		readonly id = 'neuralwatt';
 		readonly name = 'Editorial fixture';
 		fetchProviders() {
-			return Promise.resolve({ 'openai-codex': { name: 'Editorial fixture', gateway: 'openai-codex', apiKeyEnvVar: '', models: ['gpt-6-astra'], npm: '@ai-sdk/openai' } });
+			return Promise.resolve({ neuralwatt: { name: 'Editorial fixture', gateway: 'neuralwatt', apiKeyEnvVar: '', models: ['glm-5.3', 'kimi-k3.1-pro'], npm: '@ai-sdk/openai-compatible' } });
 		}
 
 		buildUrl() { return undefined; }

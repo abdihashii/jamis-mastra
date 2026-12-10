@@ -91,17 +91,17 @@ function fixtureRuntime(respond: (options: any, index: number) => Action | Promi
 		},
 	});
 	class FixtureGateway extends MastraModelGateway {
-		readonly id = 'openai-codex';
+		readonly id = 'neuralwatt';
 		readonly name = 'Broadcaster fixture';
 		fetchProviders() {
-			return Promise.resolve({ 'openai-codex': { name: this.name, gateway: this.id, apiKeyEnvVar: '', models: ['gpt-6-luna'], npm: '@ai-sdk/openai' } });
+			return Promise.resolve({ neuralwatt: { name: this.name, gateway: this.id, apiKeyEnvVar: '', models: ['glm-5.3-flash'], npm: '@ai-sdk/openai-compatible' } });
 		}
 
 		buildUrl() { return undefined; }
 		getApiKey() { return Promise.resolve('fixture'); }
 		resolveLanguageModel({ modelId }: { modelId: string }): Promise<GatewayLanguageModel> {
 			resolved.push(modelId);
-			expect(modelId).toBe('gpt-6-luna');
+			expect(modelId).toBe('glm-5.3-flash');
 			return Promise.resolve(model);
 		}
 	}
@@ -279,9 +279,9 @@ describe.skipIf(!databaseUrl)('private Broadcaster native model and PG publicati
 		expect((await state(report)).progress.parts.map(savedPartStatus)).toEqual(report.parts.map(() => 'accepted'));
 		expect(fixture.calls).toHaveLength(2);
 		expect(fixture.resolved.length).toBeGreaterThan(0);
-		expect(fixture.resolved.every(id => id === 'gpt-6-luna')).toBe(true);
+		expect(fixture.resolved.every(id => id === 'glm-5.3-flash')).toBe(true);
 		for (const options of fixture.calls) {
-			expect(options.providerOptions.openai).toMatchObject({ reasoningEffort: 'max', parallelToolCalls: false });
+			expect(options.providerOptions.openaiCompatible).toEqual({ reasoningEffort: 'max' });
 			const visible = JSON.stringify(options);
 			for (const hidden of [
 				report.scope.groupId,
@@ -345,7 +345,7 @@ describe.skipIf(!databaseUrl)('private Broadcaster native model and PG publicati
 				maxSteps: 2,
 				toolCallConcurrency: 1,
 				modelSettings: { maxRetries: 0, timeout: { totalMs: 120_000, stepMs: 120_000 } },
-				providerOptions: { openai: { reasoningEffort: 'max', parallelToolCalls: false } },
+				providerOptions: { openaiCompatible: { reasoningEffort: 'max' } },
 				tracingOptions: { hideInput: true, hideOutput: true },
 				structuredOutput: { errorStrategy: 'strict' },
 			});

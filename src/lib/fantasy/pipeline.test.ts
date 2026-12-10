@@ -168,9 +168,9 @@ function lunaRuntime(respond: (options: any) => Promise<LunaAction>) {
 		},
 	});
 	class FixtureGateway extends MastraModelGateway {
-		readonly id = 'openai-codex';
+		readonly id = 'neuralwatt';
 		readonly name = 'Pipeline Luna fixture';
-		fetchProviders() { return Promise.resolve({ 'openai-codex': { name: this.name, gateway: this.id, apiKeyEnvVar: '', models: ['gpt-6-luna'], npm: '@ai-sdk/openai' } }); }
+		fetchProviders() { return Promise.resolve({ neuralwatt: { name: this.name, gateway: this.id, apiKeyEnvVar: '', models: ['glm-5.3-flash'], npm: '@ai-sdk/openai-compatible' } }); }
 		buildUrl() { return undefined; }
 		getApiKey() { return Promise.resolve('fixture'); }
 		resolveLanguageModel({ modelId }: { modelId: string }): Promise<GatewayLanguageModel> {
@@ -490,8 +490,8 @@ describe.skipIf(!databaseUrl)('pipeline native PostgreSQL + scripted private Ast
 				if (intent.kind !== 'nfl')
 					expect(intent.packetJson).toBe(JSON.stringify(collected));
 			}
-			expect(editorial.resolved.every(id => id === 'gpt-6-astra')).toBe(true);
-			expect(luna.resolved.every(id => id === 'gpt-6-luna')).toBe(true);
+			expect(editorial.resolved.every(id => ['glm-5.3', 'kimi-k3.1-pro'].includes(id))).toBe(true);
+			expect(luna.resolved.every(id => id === 'glm-5.3-flash')).toBe(true);
 		});
 		return h;
 	}

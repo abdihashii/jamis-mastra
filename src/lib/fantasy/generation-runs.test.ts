@@ -899,7 +899,7 @@ describe.skipIf(!databaseUrl)('generation native PG gates (off live path, no mod
 		expect(() => capture.assertHealthy()).not.toThrow();
 		expect(fixture.calls.map(call => call.role)).toEqual(['writer', 'reviewer']);
 		expect(fixture.resolved.length).toBeGreaterThan(0);
-		expect(fixture.resolved.every(id => id === 'gpt-6-astra')).toBe(true);
+		expect(new Set(fixture.resolved)).toEqual(new Set(['glm-5.3', 'kimi-k3.1-pro']));
 		expect(Object.keys(fixture.runtime.listAgents())).toEqual([]);
 		expect(Object.keys(fixture.runtime.listWorkflows())).toEqual([]);
 		const debug = await readGenerationDebug(ref, sql);

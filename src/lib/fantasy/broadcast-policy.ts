@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 export const savedReportDeliveryArgumentsSchema = z.object({}).strict();
 
-export const FANTASY_BROADCAST_MODEL = 'openai-codex/gpt-6-luna' as const;
+export const FANTASY_BROADCAST_MODEL = 'neuralwatt/glm-5.3-flash' as const;
 export const FANTASY_PUBLICATION_WORKFLOW_ID = 'publish_fantasy_recap' as const;
 export const SAVED_REPORT_DELIVERY_TOOL_ID = 'deliver_saved_report' as const;
 export const FANTASY_BROADCAST_LIMITS = Object.freeze({ steps: 2, callMs: 120_000 });
@@ -17,7 +17,7 @@ export function fantasyBroadcastDefaults() {
 			maxRetries: 0,
 			timeout: { totalMs: FANTASY_BROADCAST_LIMITS.callMs, stepMs: FANTASY_BROADCAST_LIMITS.callMs },
 		},
-		providerOptions: { openai: { reasoningEffort: 'max', parallelToolCalls: false } },
+		providerOptions: { openaiCompatible: { reasoningEffort: 'max' } },
 		tracingOptions: { hideInput: true, hideOutput: true },
 		outputProcessors: [{
 			id: 'validate_saved_report_delivery_args',

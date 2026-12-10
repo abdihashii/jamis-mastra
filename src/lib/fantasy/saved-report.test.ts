@@ -10,7 +10,7 @@ import type { SavedReport, SavedReportScope } from './saved-report';
 
 import { buildEditorialCandidate, EDITORIAL_VERSION } from './editorial';
 import { runEditorialLoop } from './editorial-loop';
-import { FANTASY_EDITORIAL_MODEL } from './editorial-policy';
+import { FANTASY_EDITOR_MODEL, FANTASY_WRITER_MODEL } from './editorial-policy';
 import { editorialFixtureQuote, frozenEditorialFixture, validEditorialDraft } from './editorial.fixture';
 import { buildSavedReport, parseSavedReport, sameSavedReportScope, SAVED_REPORT_VERSION } from './saved-report';
 
@@ -109,8 +109,8 @@ describe('saved editorial reports (off live path)', () => {
 			evidenceId: packet.id,
 			candidateId: outcome.candidate.id,
 			editorialVersion: EDITORIAL_VERSION,
-			writer: { model: FANTASY_EDITORIAL_MODEL, effort: 'xhigh' },
-			reviewer: { model: FANTASY_EDITORIAL_MODEL, effort: 'xhigh' },
+			writer: { model: FANTASY_WRITER_MODEL, effort: 'xhigh' },
+			reviewer: { model: FANTASY_EDITOR_MODEL, effort: 'xhigh' },
 			counts: { drafts: 1, reviews: 1 },
 			parts: outcome.candidate.parts,
 			quoteRange: outcome.candidate.quoteRange,
@@ -225,14 +225,18 @@ describe('saved editorial reports (off live path)', () => {
 		}).toThrow();
 
 		const input = structuredClone(report);
-		input.reviewer = input.writer;
 		const parsed = parseSavedReport(input);
 		expectFrozen(parsed);
 		for (const key of ['scope', 'writer', 'reviewer', 'counts', 'parts'] as const) {
 			expect(parsed[key]).not.toBe(input[key]);
 			expect(Object.isFrozen(input[key])).toBe(false);
 		}
-		expect(parsed.writer).not.toBe(parsed.reviewer);
+		// Historical reports used one model for both roles, so an aliased role object is still valid.
+		const legacy = JSON.parse(await readFile(new URL('./saved-report-editorial-v1.fixture.json', import.meta.url), 'utf8'));
+		legacy.reviewer = legacy.writer;
+		const legacyParsed = parseSavedReport(legacy);
+		expect(legacyParsed.writer).not.toBe(legacyParsed.reviewer);
+		expect(Object.isFrozen(legacy.writer)).toBe(false);
 		input.scope.groupId = 'changed';
 		input.counts.reviews = 3;
 		input.parts[0] = 'changed';
