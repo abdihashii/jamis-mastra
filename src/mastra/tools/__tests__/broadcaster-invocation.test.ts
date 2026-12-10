@@ -149,7 +149,7 @@ test('native publication workflow grants isolated delivery with pinned Luna opti
 			maxSteps: 2,
 			toolCallConcurrency: 1,
 			modelSettings: { maxRetries: 0, timeout: { totalMs: 120_000, stepMs: 120_000 } },
-			providerOptions: { openaiCompatible: { reasoningEffort: 'max' } },
+			providerOptions: { openaiCompatible: { reasoningEffort: 'high' } },
 			tracingOptions: { hideInput: true, hideOutput: true },
 			structuredOutput: { errorStrategy: 'strict' },
 		});
@@ -164,7 +164,7 @@ test('native publication workflow grants isolated delivery with pinned Luna opti
 		for (const request of requests) {
 			expect(request).toMatchObject({
 				model: modelName,
-				reasoning_effort: 'max',
+				reasoning_effort: 'high',
 				response_format: { type: 'json_schema', json_schema: { strict: true, schema: { type: 'object', required: ['handback'], additionalProperties: false } } },
 			});
 			expect(request.response_format.json_schema.schema.properties.handback).toBeDefined();

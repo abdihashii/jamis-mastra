@@ -94,14 +94,14 @@ function fixtureRuntime(respond: (options: any, index: number) => Action | Promi
 		readonly id = 'neuralwatt';
 		readonly name = 'Broadcaster fixture';
 		fetchProviders() {
-			return Promise.resolve({ neuralwatt: { name: this.name, gateway: this.id, apiKeyEnvVar: '', models: ['glm-5.3-flash'], npm: '@ai-sdk/openai-compatible' } });
+			return Promise.resolve({ neuralwatt: { name: this.name, gateway: this.id, apiKeyEnvVar: '', models: ['kimi-k3.1-pro'], npm: '@ai-sdk/openai-compatible' } });
 		}
 
 		buildUrl() { return undefined; }
 		getApiKey() { return Promise.resolve('fixture'); }
 		resolveLanguageModel({ modelId }: { modelId: string }): Promise<GatewayLanguageModel> {
 			resolved.push(modelId);
-			expect(modelId).toBe('glm-5.3-flash');
+			expect(modelId).toBe('kimi-k3.1-pro');
 			return Promise.resolve(model);
 		}
 	}
@@ -279,9 +279,9 @@ describe.skipIf(!databaseUrl)('private Broadcaster native model and PG publicati
 		expect((await state(report)).progress.parts.map(savedPartStatus)).toEqual(report.parts.map(() => 'accepted'));
 		expect(fixture.calls).toHaveLength(2);
 		expect(fixture.resolved.length).toBeGreaterThan(0);
-		expect(fixture.resolved.every(id => id === 'glm-5.3-flash')).toBe(true);
+		expect(fixture.resolved.every(id => id === 'kimi-k3.1-pro')).toBe(true);
 		for (const options of fixture.calls) {
-			expect(options.providerOptions.openaiCompatible).toEqual({ reasoningEffort: 'max' });
+			expect(options.providerOptions.openaiCompatible).toEqual({ reasoningEffort: 'high' });
 			const visible = JSON.stringify(options);
 			for (const hidden of [
 				report.scope.groupId,
@@ -345,7 +345,7 @@ describe.skipIf(!databaseUrl)('private Broadcaster native model and PG publicati
 				maxSteps: 2,
 				toolCallConcurrency: 1,
 				modelSettings: { maxRetries: 0, timeout: { totalMs: 120_000, stepMs: 120_000 } },
-				providerOptions: { openaiCompatible: { reasoningEffort: 'max' } },
+				providerOptions: { openaiCompatible: { reasoningEffort: 'high' } },
 				tracingOptions: { hideInput: true, hideOutput: true },
 				structuredOutput: { errorStrategy: 'strict' },
 			});
