@@ -75,7 +75,7 @@ describe('private native Fantasy candidate procedure', () => {
 		}
 		for (const call of fixture.calls) {
 			expect(call.options.tools ?? []).toEqual([]);
-			expect(call.options.providerOptions.openaiCompatible).toEqual({ reasoningEffort: 'xhigh' });
+			expect(call.options.providerOptions.openaiCompatible).toEqual({ reasoningEffort: call.role === 'writer' ? 'high' : 'xhigh' });
 			expect(JSON.stringify(call.options)).not.toContain('+15550000001');
 			expect(JSON.stringify(call.options)).not.toContain('fixture-group');
 		}

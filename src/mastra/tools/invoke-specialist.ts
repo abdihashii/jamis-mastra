@@ -12,7 +12,7 @@ import type { SpecialistClarification } from '../specialist-clarification';
 import type { GmailSearchResult } from './gmail-search';
 
 import { FANTASY_PUBLICATION_WORKFLOW_ID, fantasyBroadcastDefaults } from '../../lib/fantasy/broadcast-policy';
-import { FANTASY_EDITORIAL_LIMITS, FANTASY_EDITORIAL_WORKFLOW_ID } from '../../lib/fantasy/editorial-policy';
+import { FANTASY_EDITOR_EFFORT, FANTASY_EDITORIAL_LIMITS, FANTASY_EDITORIAL_WORKFLOW_ID, FANTASY_WRITER_EFFORT } from '../../lib/fantasy/editorial-policy';
 import { specialistHandbackSchema } from '../agents/specialist-handback';
 import { specialistClarificationSchema } from '../specialist-clarification';
 import { linearReplySourceSchema } from '../workflows/linear-reply';
@@ -322,7 +322,7 @@ export function createSpecialistInvocation<I extends Record<string, unknown>, R 
 										stepMs: FANTASY_EDITORIAL_LIMITS.callMs,
 									},
 								},
-								providerOptions: { openaiCompatible: { reasoningEffort: 'xhigh' } },
+								providerOptions: { openaiCompatible: { reasoningEffort: config.id === 'invoke_fantasy_pundit' ? FANTASY_WRITER_EFFORT : FANTASY_EDITOR_EFFORT } },
 								tracingOptions: { hideInput: true, hideOutput: true },
 							}
 						: {}),

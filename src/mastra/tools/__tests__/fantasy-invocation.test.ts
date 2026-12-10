@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 import type { SpecialistCaller } from '../invoke-specialist';
 
-import { FANTASY_EDITOR_MODEL, FANTASY_EDITORIAL_LIMITS, FANTASY_EDITORIAL_WORKFLOW_ID, FANTASY_WRITER_MODEL } from '../../../lib/fantasy/editorial-policy';
+import { FANTASY_EDITOR_EFFORT, FANTASY_EDITOR_MODEL, FANTASY_EDITORIAL_LIMITS, FANTASY_EDITORIAL_WORKFLOW_ID, FANTASY_WRITER_EFFORT, FANTASY_WRITER_MODEL } from '../../../lib/fantasy/editorial-policy';
 import { boundaryModel, jamisFixtureContext } from '../../agents/__tests__/specialist-boundary.fixture';
 import { specialistHandbackSchema } from '../../agents/specialist-handback';
 import { createSpecialistContext, createSpecialistInvocation, normalizeSpecialistResult, revokeSpecialistAuthority } from '../invoke-specialist';
@@ -20,6 +20,10 @@ import { chatCompletion, neuralwattFetch } from './neuralwatt-fetch.fixture';
 const targets = {
 	invoke_fantasy_pundit: 'fantasy-football-pundit',
 	invoke_fantasy_editor: 'fantasy-football-editor',
+} as const;
+const targetEfforts = {
+	invoke_fantasy_pundit: FANTASY_WRITER_EFFORT,
+	invoke_fantasy_editor: FANTASY_EDITOR_EFFORT,
 } as const;
 const targetModels = {
 	invoke_fantasy_pundit: FANTASY_WRITER_MODEL,
@@ -136,7 +140,7 @@ for (const id of Object.keys(targets) as Array<keyof typeof targets>) {
 				activeTools: [],
 				toolChoice: 'none',
 				modelSettings: { maxRetries: 0, timeout: { totalMs: 600_000, stepMs: 600_000 } },
-				providerOptions: { openaiCompatible: { reasoningEffort: 'xhigh' } },
+				providerOptions: { openaiCompatible: { reasoningEffort: targetEfforts[id] } },
 				tracingOptions: { hideInput: true, hideOutput: true },
 				structuredOutput: { errorStrategy: 'strict' },
 			});
@@ -147,7 +151,7 @@ for (const id of Object.keys(targets) as Array<keyof typeof targets>) {
 			expect(requests).toHaveLength(1);
 			expect(requests[0]).toMatchObject({
 				model: modelId,
-				reasoning_effort: 'xhigh',
+				reasoning_effort: targetEfforts[id],
 				response_format: { type: 'json_schema', json_schema: { strict: true, schema: { type: 'object', required: ['handback'], additionalProperties: false } } },
 			});
 			expect(requests[0]!.response_format.json_schema.schema.properties.handback).toBeDefined();

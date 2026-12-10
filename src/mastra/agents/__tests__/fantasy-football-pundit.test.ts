@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
-import { FANTASY_EDITOR_MODEL, FANTASY_WRITER_MODEL, fantasyEditorialDefaults } from '../../../lib/fantasy/editorial-policy';
+import { FANTASY_EDITOR_EFFORT, FANTASY_EDITOR_MODEL, FANTASY_WRITER_EFFORT, FANTASY_WRITER_MODEL, fantasyEditorialDefaults } from '../../../lib/fantasy/editorial-policy';
 import { DEFAULT_RECAP_MODEL, FANTASY_GENERATOR_VERSION } from '../../../lib/fantasy/generate';
 import { createFantasyFootballEditor } from '../fantasy-football-editor';
 import { createFantasyFootballPundit } from '../fantasy-football-pundit';
@@ -16,8 +16,9 @@ test('the internal writer and distinct editor pin their models, limits and priva
 	expect([writer.name, editor.name]).toEqual(['Fantasy Football Pundit', 'Fantasy Football Editor']);
 	expect([writer.model, editor.model]).toEqual([FANTASY_WRITER_MODEL, FANTASY_EDITOR_MODEL]);
 	expect([FANTASY_WRITER_MODEL, FANTASY_EDITOR_MODEL]).toEqual(['neuralwatt/glm-5.3', 'neuralwatt/kimi-k3.1-pro']);
-	for (const agent of [writer, editor]) {
-		expect(await agent.getDefaultOptions()).toEqual(fantasyEditorialDefaults());
+	expect([FANTASY_WRITER_EFFORT, FANTASY_EDITOR_EFFORT]).toEqual(['high', 'xhigh']);
+	for (const [agent, effort] of [[writer, FANTASY_WRITER_EFFORT], [editor, FANTASY_EDITOR_EFFORT]] as const) {
+		expect(await agent.getDefaultOptions()).toEqual(fantasyEditorialDefaults(effort));
 		expect(agent.getChannels()).toBeNull();
 		expect(await agent.listTools()).toEqual({});
 		expect(await agent.getMemory()).toBeUndefined();
