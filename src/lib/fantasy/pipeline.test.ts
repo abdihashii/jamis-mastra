@@ -490,7 +490,7 @@ describe.skipIf(!databaseUrl)('pipeline native PostgreSQL + scripted private Ast
 				if (intent.kind !== 'nfl')
 					expect(intent.packetJson).toBe(JSON.stringify(collected));
 			}
-			expect(editorial.resolved.every(id => ['glm-5.3', 'kimi-k3.1-pro'].includes(id))).toBe(true);
+			expect(editorial.resolved.every(id => id === 'kimi-k3.1-pro')).toBe(true);
 			expect(luna.resolved.every(id => id === 'glm-5.3-flash')).toBe(true);
 		});
 		return h;

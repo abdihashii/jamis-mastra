@@ -269,7 +269,7 @@ describe.skipIf(!available)('candidate preview on disposable read-only PG', () =
 			.toEqual({ status: 'approved', reason: null, counts: { drafts: 1, reviews: 1 }, databaseUnchanged: true });
 		expect(fixture.calls.map(call => call.role)).toEqual(['writer', 'reviewer']);
 		expect(fixture.resolved.length).toBeGreaterThan(0);
-		expect(new Set(fixture.resolved)).toEqual(new Set(['glm-5.3', 'kimi-k3.1-pro']));
+		expect(new Set(fixture.resolved)).toEqual(new Set(['kimi-k3.1-pro']));
 		expect(Object.keys(fixture.runtime.listAgents())).toEqual([]);
 		expect(Object.keys(fixture.runtime.listWorkflows())).toEqual([]);
 		expect(() => fixture.runtime.getWorkflow('prepare_fantasy_recap')).toThrow();

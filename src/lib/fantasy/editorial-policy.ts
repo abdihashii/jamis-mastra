@@ -1,6 +1,6 @@
-export const FANTASY_WRITER_MODEL = 'neuralwatt/glm-5.3';
+export const FANTASY_WRITER_MODEL = 'neuralwatt/kimi-k3.1-pro';
 export const FANTASY_EDITOR_MODEL = 'neuralwatt/kimi-k3.1-pro';
-/** GLM at xhigh exceeds the per-call limit on a full week's evidence; grounding issues go back through revisions. */
+/** xhigh writing exceeds the per-call limit on a full week's evidence; grounding issues go back through revisions. */
 export const FANTASY_WRITER_EFFORT = 'high';
 export const FANTASY_EDITOR_EFFORT = 'xhigh';
 export type FantasyEditorialEffort = typeof FANTASY_WRITER_EFFORT | typeof FANTASY_EDITOR_EFFORT;

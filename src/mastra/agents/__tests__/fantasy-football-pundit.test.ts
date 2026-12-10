@@ -15,7 +15,7 @@ test('the internal writer and distinct editor pin their models, limits and priva
 	expect([writer.id, editor.id]).toEqual(['fantasy-football-pundit', 'fantasy-football-editor']);
 	expect([writer.name, editor.name]).toEqual(['Fantasy Football Pundit', 'Fantasy Football Editor']);
 	expect([writer.model, editor.model]).toEqual([FANTASY_WRITER_MODEL, FANTASY_EDITOR_MODEL]);
-	expect([FANTASY_WRITER_MODEL, FANTASY_EDITOR_MODEL]).toEqual(['neuralwatt/glm-5.3', 'neuralwatt/kimi-k3.1-pro']);
+	expect([FANTASY_WRITER_MODEL, FANTASY_EDITOR_MODEL]).toEqual(['neuralwatt/kimi-k3.1-pro', 'neuralwatt/kimi-k3.1-pro']);
 	expect([FANTASY_WRITER_EFFORT, FANTASY_EDITOR_EFFORT]).toEqual(['high', 'xhigh']);
 	for (const [agent, effort] of [[writer, FANTASY_WRITER_EFFORT], [editor, FANTASY_EDITOR_EFFORT]] as const) {
 		expect(await agent.getDefaultOptions()).toEqual(fantasyEditorialDefaults(effort));
@@ -50,7 +50,7 @@ test('pins the reviewed writer instructions and keeps the legacy profile retired
 	const instructions = await writer.getInstructions();
 	expect(typeof instructions).toBe('string');
 	expect(createHash('sha256').update(instructions as string).digest('hex'))
-		.toBe('826514787ecfd65b6266be1e1cec43b2dad669aef8159da78fff3aa4dc684c2f');
+		.toBe('2383d47057ef9744043f1fc4fc9c68d7364f38e1f8112c58f295762e6412b8d1');
 	const source = await readFile(new URL('../fantasy-football-pundit.ts', import.meta.url), 'utf8');
 	expect(source).not.toMatch(/FANTASY_VOICE|const INSTRUCTIONS|input: string|typeof input/);
 });
