@@ -18,7 +18,7 @@ test('Broadcaster pins Luna/max and offers only its bound delivery tool without 
 	const { parent, runtime, tool, agent } = fixture();
 	expect(agent.id).toBe('broadcaster');
 	expect(agent.model).toBe(FANTASY_BROADCAST_MODEL);
-	expect(agent.model).toBe('openai-codex/gpt-6-luna');
+	expect(agent.model).toBe('neuralwatt/glm-5.3-flash');
 	expect(await agent.listTools()).toEqual({ deliver_saved_report: tool });
 	expect(agent.getChannels()).toBeNull();
 	expect(await agent.getMemory()).toBeUndefined();
@@ -32,7 +32,7 @@ test('Broadcaster pins Luna/max and offers only its bound delivery tool without 
 		maxSteps: 2,
 		toolCallConcurrency: 1,
 		modelSettings: { maxRetries: 0, timeout: { totalMs: 120_000, stepMs: 120_000 } },
-		providerOptions: { openai: { reasoningEffort: 'max', parallelToolCalls: false } },
+		providerOptions: { openaiCompatible: { reasoningEffort: 'max' } },
 		tracingOptions: { hideInput: true, hideOutput: true },
 	});
 	const prepare = options.prepareStep!;

@@ -1,7 +1,6 @@
 import type { AgentConfig } from '@mastra/core/agent';
 import type { ToolExecutionContext } from '@mastra/core/tools';
 
-import { createOpenAI } from '@ai-sdk/openai';
 import { Mastra } from '@mastra/core';
 import { Agent } from '@mastra/core/agent';
 import { RequestContext } from '@mastra/core/request-context';
@@ -12,14 +11,23 @@ import { z } from 'zod';
 
 import type { SpecialistCaller } from '../invoke-specialist';
 
-import { FANTASY_EDITORIAL_LIMITS, FANTASY_EDITORIAL_WORKFLOW_ID } from '../../../lib/fantasy/editorial-policy';
+import { FANTASY_EDITOR_EFFORT, FANTASY_EDITOR_MODEL, FANTASY_EDITORIAL_LIMITS, FANTASY_EDITORIAL_WORKFLOW_ID, FANTASY_WRITER_EFFORT, FANTASY_WRITER_MODEL } from '../../../lib/fantasy/editorial-policy';
 import { boundaryModel, jamisFixtureContext } from '../../agents/__tests__/specialist-boundary.fixture';
 import { specialistHandbackSchema } from '../../agents/specialist-handback';
 import { createSpecialistContext, createSpecialistInvocation, normalizeSpecialistResult, revokeSpecialistAuthority } from '../invoke-specialist';
+import { chatCompletion, neuralwattFetch } from './neuralwatt-fetch.fixture';
 
 const targets = {
 	invoke_fantasy_pundit: 'fantasy-football-pundit',
 	invoke_fantasy_editor: 'fantasy-football-editor',
+} as const;
+const targetEfforts = {
+	invoke_fantasy_pundit: FANTASY_WRITER_EFFORT,
+	invoke_fantasy_editor: FANTASY_EDITOR_EFFORT,
+} as const;
+const targetModels = {
+	invoke_fantasy_pundit: FANTASY_WRITER_MODEL,
+	invoke_fantasy_editor: FANTASY_EDITOR_MODEL,
 } as const;
 const legacyTargets = {
 	invoke_fantasy_broadcast: 'fantasy-broadcast-agent',
@@ -98,24 +106,13 @@ for (const id of Object.keys(targets) as Array<keyof typeof targets>) {
 				return {};
 			},
 		});
-		const model = createOpenAI({
-			name: 'openai-codex',
-			baseURL: 'https://fixture.invalid',
-			apiKey: 'fixture',
-			fetch: Object.assign(async (_url: RequestInfo | URL, init?: RequestInit) => {
-				requests.push(JSON.parse(init!.body as string));
-				return Response.json({
-					id: 'resp_fixture',
-					created_at: 1800000000,
-					model: 'gpt-6-astra',
-					status: 'completed',
-					output: [{ id: 'msg_fixture', type: 'message', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: JSON.stringify({ handback }), annotations: [] }] }],
-					usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
-				});
-			}, { preconnect() {} }),
-		}).responses('gpt-6-astra');
+		const modelId = targetModels[id].split('/')[1]!;
+		const restoreFetch = neuralwattFetch((body) => {
+			requests.push(body);
+			return chatCompletion(modelId, { content: JSON.stringify({ handback }) });
+		});
 		const { agent, tool } = fixture(id, {
-			model,
+			model: targetModels[id],
 			tools: { forbidden },
 			inputProcessors: [{
 				id: 'inspect_isolated_context',
@@ -143,7 +140,7 @@ for (const id of Object.keys(targets) as Array<keyof typeof targets>) {
 				activeTools: [],
 				toolChoice: 'none',
 				modelSettings: { maxRetries: 0, timeout: { totalMs: 600_000, stepMs: 600_000 } },
-				providerOptions: { openai: { reasoningEffort: 'xhigh', parallelToolCalls: false } },
+				providerOptions: { openaiCompatible: { reasoningEffort: targetEfforts[id] } },
 				tracingOptions: { hideInput: true, hideOutput: true },
 				structuredOutput: { errorStrategy: 'strict' },
 			});
@@ -153,19 +150,19 @@ for (const id of Object.keys(targets) as Array<keyof typeof targets>) {
 			expect(options).not.toHaveProperty('structuredOutput.model');
 			expect(requests).toHaveLength(1);
 			expect(requests[0]).toMatchObject({
-				model: 'gpt-6-astra',
-				reasoning: { effort: 'xhigh' },
-				parallel_tool_calls: false,
-				text: { format: { type: 'json_schema', strict: true, schema: { type: 'object', required: ['handback'], additionalProperties: false } } },
+				model: modelId,
+				reasoning_effort: targetEfforts[id],
+				response_format: { type: 'json_schema', json_schema: { strict: true, schema: { type: 'object', required: ['handback'], additionalProperties: false } } },
 			});
-			expect(requests[0]!.text.format.schema.properties.handback).toBeDefined();
-			expect(requests[0]!.text.format.schema.anyOf).toBeUndefined();
+			expect(requests[0]!.response_format.json_schema.schema.properties.handback).toBeDefined();
+			expect(requests[0]!.response_format.json_schema.schema.anyOf).toBeUndefined();
 			expect(requests[0]!.tools ?? []).toEqual([]);
 			expect(JSON.stringify(requests)).not.toContain(secret);
 			expect(toolCalls).toBe(0);
 			expect(nestedCalls).toBe(0);
 		} finally {
 			generate.mockRestore();
+			restoreFetch();
 			revokeSpecialistAuthority(parent);
 		}
 	});
@@ -302,15 +299,15 @@ test('legacy agents retain five-step generation options and the 16000-character 
 
 test('native provider errors are not retried by the editorial boundary', async () => {
 	let calls = 0;
-	const model = createOpenAI({
-		apiKey: 'fixture',
-		baseURL: 'https://fixture.invalid',
-		fetch: Object.assign(async () => {
-			calls++;
-			return Response.json({ error: { message: 'Scripted retryable failure.', type: 'server_error', code: 'server_error' } }, { status: 500 });
-		}, { preconnect() {} }),
-	}).responses('gpt-6-astra');
-	const { tool } = fixture('invoke_fantasy_pundit', { model });
-	expect(await normalizeSpecialistResult(resultSchema, () => tool.execute!(assignment, workflowContext()))).toMatchObject({ case: 'failed', progress: null });
-	expect(calls).toBe(1);
+	const restoreFetch = neuralwattFetch(() => {
+		calls++;
+		return Response.json({ error: { message: 'Scripted retryable failure.', type: 'server_error', code: 'server_error' } }, { status: 500 });
+	});
+	try {
+		const { tool } = fixture('invoke_fantasy_pundit', { model: FANTASY_WRITER_MODEL });
+		expect(await normalizeSpecialistResult(resultSchema, () => tool.execute!(assignment, workflowContext()))).toMatchObject({ case: 'failed', progress: null });
+		expect(calls).toBe(1);
+	} finally {
+		restoreFetch();
+	}
 });

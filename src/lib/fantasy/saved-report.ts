@@ -7,13 +7,19 @@ import type { RecapEvidencePacket } from './recap-evidence';
 import { buildEditorialCandidate, EDITORIAL_MAX_PARTS, EDITORIAL_PART_MAX_LENGTH, EDITORIAL_VERSION } from './editorial';
 import { editorialTextRangeSchema } from './editorial-formatting.schema';
 import { editorialOutcomeSchema } from './editorial-loop';
-import { FANTASY_EDITORIAL_MODEL } from './editorial-policy';
+import { FANTASY_EDITOR_EFFORT, FANTASY_EDITOR_MODEL, FANTASY_WRITER_EFFORT, FANTASY_WRITER_MODEL, LEGACY_FANTASY_EDITORIAL_MODEL } from './editorial-policy';
 
 export const SAVED_REPORT_VERSION = 'fantasy-saved-report-v1' as const;
 export interface SavedReportScope { leagueId: string; groupId: string; season: number; week: number }
 
 const scopeId = z.string().max(500).refine(value => value.trim().length > 0);
-const roleSchema = z.object({ model: z.literal(FANTASY_EDITORIAL_MODEL), effort: z.literal('xhigh') }).strict();
+// Legacy reports recorded Astra at xhigh for both roles.
+function roleSchema(model: string, effort: string) {
+	return z.union([
+		z.object({ model: z.literal(LEGACY_FANTASY_EDITORIAL_MODEL), effort: z.literal('xhigh') }).strict(),
+		z.object({ model: z.literal(model), effort: z.literal(effort) }).strict(),
+	]);
+}
 const savedReportSchema = z.object({
 	version: z.literal(SAVED_REPORT_VERSION),
 	id: z.string().regex(/^report-[a-f0-9]{64}$/),
@@ -26,8 +32,8 @@ const savedReportSchema = z.object({
 	evidenceId: z.string().regex(/^evidence-[a-f0-9]{64}$/),
 	candidateId: z.string().regex(/^candidate-[a-f0-9]{64}$/),
 	editorialVersion: z.enum(['fantasy-editorial-v1', EDITORIAL_VERSION]),
-	writer: roleSchema,
-	reviewer: roleSchema,
+	writer: roleSchema(FANTASY_WRITER_MODEL, FANTASY_WRITER_EFFORT),
+	reviewer: roleSchema(FANTASY_EDITOR_MODEL, FANTASY_EDITOR_EFFORT),
 	counts: z.object({
 		drafts: z.number().int().min(1).max(3),
 		reviews: z.number().int().min(1).max(3),
@@ -119,8 +125,8 @@ export function buildSavedReport(packet: RecapEvidencePacket, outcome: Editorial
 			evidenceId: packet.id,
 			candidateId: candidate.id,
 			editorialVersion: candidate.version,
-			writer: { model: FANTASY_EDITORIAL_MODEL, effort: 'xhigh' },
-			reviewer: { model: FANTASY_EDITORIAL_MODEL, effort: 'xhigh' },
+			writer: { model: FANTASY_WRITER_MODEL, effort: FANTASY_WRITER_EFFORT },
+			reviewer: { model: FANTASY_EDITOR_MODEL, effort: FANTASY_EDITOR_EFFORT },
 			counts: approved.counts,
 			parts: candidate.parts,
 			...(candidate.quoteRange ? { quoteRange: candidate.quoteRange } : {}),

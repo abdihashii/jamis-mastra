@@ -63,7 +63,7 @@ describe('private native Fantasy candidate procedure', () => {
 		expect(result.status).toBe('approved');
 		expect(result.counts).toEqual({ drafts: 1, reviews: 1 });
 		expect(fixture.calls.map(call => call.role)).toEqual(['writer', 'reviewer']);
-		expect(fixture.resolved.every(id => id === 'gpt-6-astra')).toBe(true);
+		expect(new Set(fixture.resolved)).toEqual(new Set(['kimi-k3.1-pro']));
 		expect(fixture.resolved.length).toBeGreaterThan(0);
 		expect(Object.keys(fixture.runtime.listAgents())).toEqual([]);
 		expect(Object.keys(fixture.runtime.listWorkflows())).toEqual([]);
@@ -75,7 +75,7 @@ describe('private native Fantasy candidate procedure', () => {
 		}
 		for (const call of fixture.calls) {
 			expect(call.options.tools ?? []).toEqual([]);
-			expect(call.options.providerOptions.openai).toMatchObject({ reasoningEffort: 'xhigh', parallelToolCalls: false });
+			expect(call.options.providerOptions.openaiCompatible).toEqual({ reasoningEffort: call.role === 'writer' ? 'high' : 'xhigh' });
 			expect(JSON.stringify(call.options)).not.toContain('+15550000001');
 			expect(JSON.stringify(call.options)).not.toContain('fixture-group');
 		}

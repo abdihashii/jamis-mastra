@@ -3,21 +3,22 @@ import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 
-import { FANTASY_EDITORIAL_MODEL, fantasyEditorialDefaults } from '../../../lib/fantasy/editorial-policy';
+import { FANTASY_EDITOR_EFFORT, FANTASY_EDITOR_MODEL, FANTASY_WRITER_EFFORT, FANTASY_WRITER_MODEL, fantasyEditorialDefaults } from '../../../lib/fantasy/editorial-policy';
 import { DEFAULT_RECAP_MODEL, FANTASY_GENERATOR_VERSION } from '../../../lib/fantasy/generate';
 import { createFantasyFootballEditor } from '../fantasy-football-editor';
 import { createFantasyFootballPundit } from '../fantasy-football-pundit';
 
-test('the internal writer and distinct editor pin Astra, limits and private tool-free configuration', async () => {
+test('the internal writer and distinct editor pin their models, limits and private tool-free configuration', async () => {
 	const mastra = new Mastra({ logger: false });
 	const writer = createFantasyFootballPundit({ mastra });
 	const editor = createFantasyFootballEditor(mastra);
 	expect([writer.id, editor.id]).toEqual(['fantasy-football-pundit', 'fantasy-football-editor']);
 	expect([writer.name, editor.name]).toEqual(['Fantasy Football Pundit', 'Fantasy Football Editor']);
-	expect(FANTASY_EDITORIAL_MODEL).toBe('openai-codex/gpt-6-astra');
-	for (const agent of [writer, editor]) {
-		expect(agent.model).toBe(FANTASY_EDITORIAL_MODEL);
-		expect(await agent.getDefaultOptions()).toEqual(fantasyEditorialDefaults());
+	expect([writer.model, editor.model]).toEqual([FANTASY_WRITER_MODEL, FANTASY_EDITOR_MODEL]);
+	expect([FANTASY_WRITER_MODEL, FANTASY_EDITOR_MODEL]).toEqual(['neuralwatt/kimi-k3.1-pro', 'neuralwatt/kimi-k3.1-pro']);
+	expect([FANTASY_WRITER_EFFORT, FANTASY_EDITOR_EFFORT]).toEqual(['high', 'xhigh']);
+	for (const [agent, effort] of [[writer, FANTASY_WRITER_EFFORT], [editor, FANTASY_EDITOR_EFFORT]] as const) {
+		expect(await agent.getDefaultOptions()).toEqual(fantasyEditorialDefaults(effort));
 		expect(agent.getChannels()).toBeNull();
 		expect(await agent.listTools()).toEqual({});
 		expect(await agent.getMemory()).toBeUndefined();
@@ -49,7 +50,7 @@ test('pins the reviewed writer instructions and keeps the legacy profile retired
 	const instructions = await writer.getInstructions();
 	expect(typeof instructions).toBe('string');
 	expect(createHash('sha256').update(instructions as string).digest('hex'))
-		.toBe('826514787ecfd65b6266be1e1cec43b2dad669aef8159da78fff3aa4dc684c2f');
+		.toBe('2383d47057ef9744043f1fc4fc9c68d7364f38e1f8112c58f295762e6412b8d1');
 	const source = await readFile(new URL('../fantasy-football-pundit.ts', import.meta.url), 'utf8');
 	expect(source).not.toMatch(/FANTASY_VOICE|const INSTRUCTIONS|input: string|typeof input/);
 });

@@ -1,7 +1,6 @@
 import type { AgentConfig, AgentExecutionOptions } from '@mastra/core/agent';
 import type { ToolExecutionContext } from '@mastra/core/tools';
 
-import { createOpenAI } from '@ai-sdk/openai';
 import { Mastra } from '@mastra/core';
 import { Agent } from '@mastra/core/agent';
 import { RequestContext } from '@mastra/core/request-context';
@@ -17,6 +16,7 @@ import { FANTASY_EDITORIAL_WORKFLOW_ID } from '../../../lib/fantasy/editorial-po
 import { boundaryModel, jamisFixtureContext } from '../../agents/__tests__/specialist-boundary.fixture';
 import { specialistHandbackSchema } from '../../agents/specialist-handback';
 import { createSpecialistContext, createSpecialistInvocation, normalizeSpecialistResult, requireBroadcasterDeliveryAuthority, revokeSpecialistAuthority } from '../invoke-specialist';
+import { chatCompletion, neuralwattFetch } from './neuralwatt-fetch.fixture';
 
 const workflowCaller = { kind: 'workflow', id: FANTASY_PUBLICATION_WORKFLOW_ID } as const;
 const inputSchema = z.object({ assignment: z.string() }).strict();
@@ -104,26 +104,14 @@ test('native publication workflow grants isolated delivery with pinned Luna opti
 	let deliveries = 0;
 	let forbiddenCalls = 0;
 	const modelName = FANTASY_BROADCAST_MODEL.split('/')[1]!;
-	const model = createOpenAI({
-		name: 'openai-codex',
-		baseURL: 'https://fixture.invalid',
-		apiKey: 'fixture',
-		fetch: Object.assign(async (_url: RequestInfo | URL, init?: RequestInit) => {
-			requests.push(JSON.parse(init!.body as string));
-			return Response.json({
-				id: `resp_fixture_${requests.length}`,
-				created_at: 1800000000,
-				model: modelName,
-				status: 'completed',
-				output: requests.length === 1
-					? [{ type: 'function_call', id: 'fc_fixture', call_id: 'call_fixture', name: SAVED_REPORT_DELIVERY_TOOL_ID, arguments: '{}' }]
-					: [{ id: 'msg_fixture', type: 'message', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: JSON.stringify({ handback }), annotations: [] }] }],
-				usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
-			});
-		}, { preconnect() {} }),
-	}).responses(modelName);
+	const restoreFetch = neuralwattFetch((body) => {
+		requests.push(body);
+		return requests.length === 1
+			? chatCompletion(modelName, { content: null, tool_calls: [{ id: 'call_fixture', type: 'function', function: { name: SAVED_REPORT_DELIVERY_TOOL_ID, arguments: '{}' } }] }, 'tool_calls')
+			: chatCompletion(modelName, { content: JSON.stringify({ handback }) });
+	});
 	const { agent, tool } = fixture({
-		model,
+		model: FANTASY_BROADCAST_MODEL,
 		tools: {
 			[SAVED_REPORT_DELIVERY_TOOL_ID]: deliveryTool((context) => {
 				expect(context.agent?.agentId).toBe('broadcaster');
@@ -161,7 +149,7 @@ test('native publication workflow grants isolated delivery with pinned Luna opti
 			maxSteps: 2,
 			toolCallConcurrency: 1,
 			modelSettings: { maxRetries: 0, timeout: { totalMs: 120_000, stepMs: 120_000 } },
-			providerOptions: { openai: { reasoningEffort: 'max', parallelToolCalls: false } },
+			providerOptions: { openaiCompatible: { reasoningEffort: 'max' } },
 			tracingOptions: { hideInput: true, hideOutput: true },
 			structuredOutput: { errorStrategy: 'strict' },
 		});
@@ -175,18 +163,18 @@ test('native publication workflow grants isolated delivery with pinned Luna opti
 		expect(requests).toHaveLength(2);
 		for (const request of requests) {
 			expect(request).toMatchObject({
-				model: 'gpt-6-luna',
-				reasoning: { effort: 'max' },
-				parallel_tool_calls: false,
-				text: { format: { type: 'json_schema', strict: true, schema: { type: 'object', required: ['handback'], additionalProperties: false } } },
+				model: modelName,
+				reasoning_effort: 'max',
+				response_format: { type: 'json_schema', json_schema: { strict: true, schema: { type: 'object', required: ['handback'], additionalProperties: false } } },
 			});
-			expect(request.text.format.schema.properties.handback).toBeDefined();
-			expect(request.text.format.schema.anyOf).toBeUndefined();
+			expect(request.response_format.json_schema.schema.properties.handback).toBeDefined();
+			expect(request.response_format.json_schema.schema.anyOf).toBeUndefined();
 		}
 		expect(requests[0]!.tool_choice).toBe('required');
-		expect(requests[0]!.tools.map((tool: { name: string }) => tool.name)).toEqual([SAVED_REPORT_DELIVERY_TOOL_ID]);
-		expect(requests[0]!.tools[0].parameters).toMatchObject({ type: 'object', properties: {}, additionalProperties: false });
-		// The OpenAI adapter omits tool_choice when the active tool list is empty.
+		const toolNames = requests[0]!.tools.map((tool: { function: { name: string } }) => tool.function.name);
+		expect(toolNames).toEqual([SAVED_REPORT_DELIVERY_TOOL_ID]);
+		expect(requests[0]!.tools[0].function.parameters).toMatchObject({ type: 'object', properties: {}, additionalProperties: false });
+		// The adapter omits tool_choice when the active tool list is empty.
 		expect(requests[1]!.tool_choice).toBeUndefined();
 		expect(requests[1]!.tools ?? []).toEqual([]);
 		expect(JSON.stringify(requests)).not.toContain(secret);
@@ -195,6 +183,7 @@ test('native publication workflow grants isolated delivery with pinned Luna opti
 		expect(() => requireBroadcasterDeliveryAuthority(agentContext(callee))).toThrow('not authorized');
 	} finally {
 		generate.mockRestore();
+		restoreFetch();
 		revokeSpecialistAuthority(parent);
 	}
 });
@@ -436,25 +425,25 @@ test('invalid handbacks fail closed and revoke child delivery grants', async () 
 test('provider errors are not retried and cannot keep a delivery grant alive', async () => {
 	let calls = 0;
 	let callee: RequestContext | undefined;
-	const model = createOpenAI({
-		apiKey: 'fixture',
-		baseURL: 'https://fixture.invalid',
-		fetch: Object.assign(async () => {
-			calls++;
-			return Response.json({ error: { message: 'Scripted retryable failure.', type: 'server_error', code: 'server_error' } }, { status: 500 });
-		}, { preconnect() {} }),
-	}).responses('gpt-6-luna');
-	const { tool } = fixture({
-		model,
-		inputProcessors: [{
-			id: 'capture_context',
-			processInput: ({ messageList, requestContext }) => {
-				callee = requestContext;
-				return messageList;
-			},
-		}],
+	const restoreFetch = neuralwattFetch(() => {
+		calls++;
+		return Response.json({ error: { message: 'Scripted retryable failure.', type: 'server_error', code: 'server_error' } }, { status: 500 });
 	});
-	expect(await normalizeSpecialistResult(resultSchema, () => tool.execute!(assignment, workflowContext()))).toMatchObject({ case: 'failed', progress: null });
-	expect(calls).toBe(1);
-	expect(() => requireBroadcasterDeliveryAuthority(agentContext(callee))).toThrow('not authorized');
+	try {
+		const { tool } = fixture({
+			model: FANTASY_BROADCAST_MODEL,
+			inputProcessors: [{
+				id: 'capture_context',
+				processInput: ({ messageList, requestContext }) => {
+					callee = requestContext;
+					return messageList;
+				},
+			}],
+		});
+		expect(await normalizeSpecialistResult(resultSchema, () => tool.execute!(assignment, workflowContext()))).toMatchObject({ case: 'failed', progress: null });
+		expect(calls).toBe(1);
+		expect(() => requireBroadcasterDeliveryAuthority(agentContext(callee))).toThrow('not authorized');
+	} finally {
+		restoreFetch();
+	}
 });
